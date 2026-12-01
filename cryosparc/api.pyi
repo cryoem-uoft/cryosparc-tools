@@ -1916,7 +1916,7 @@ class JobsAPI(APINamespace):
         hostname: Optional[str] = None,
         gpus: List[int] = [],
         no_check_inputs_ready: bool = False,
-        oversubscribe_gpus: bool = False,
+        oversubscribe_gpus: bool = True,
     ) -> Job:
         """
         Queue a job for execution. The job will launch when
@@ -1935,7 +1935,7 @@ class JobsAPI(APINamespace):
             hostname (str, optional): Target name to queue to, cannot be specified with lane. Defaults to None
             gpus (List[int], optional): GPU number(s) the job should use, target must also be specified. Defaults to []
             no_check_inputs_ready (bool, optional): If enabled, launch job without waiting for connected input jobs to complete. Defaults to False
-            oversubscribe_gpus (bool, optional): If enabled, launch job even if target GPU(s) are already in use by another job.. Defaults to False
+            oversubscribe_gpus (bool, optional): If enabled, launch job even if target GPU(s) are already in use by another job.. Defaults to True
 
         Returns:
             Job: Successful Response

@@ -486,7 +486,7 @@ class Job(BaseModel):
     """
     If set, job can be cleared and requeued until this time without losing its place in the queue
     """
-    oversubscribe_gpus: bool = False
+    oversubscribe_gpus: bool = True
     """
     """
     uid_num: int
