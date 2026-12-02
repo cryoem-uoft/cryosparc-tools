@@ -107,7 +107,7 @@ from .models.job_export import (
     ExportResultsSelection,
     TransferMethod,
 )
-from .models.job_register import JobRegister
+from .models.job_register import DeveloperRegistryPruneResult, JobRegister
 from .models.job_spec import Category, InputSpec, OutputResult, OutputSpec
 from .models.license import LicenseInstance, UpdateLicenseTag
 from .models.notification import Notification
@@ -1825,8 +1825,8 @@ class JobsAPI(APINamespace):
         lane: str | None = None,
         hostname: str | None = None,
         gpus: list[int] = [],
-        no_check_inputs_ready: bool = False,
         oversubscribe_gpus: bool = True,
+        no_check_inputs_ready: bool = False,
     ) -> Job:
         """
         Queue a job for execution. The job will launch when
@@ -1844,8 +1844,8 @@ class JobsAPI(APINamespace):
             lane (str, optional): Connected scheduler lane name to queue to. Defaults to None
             hostname (str, optional): Target name to queue to, cannot be specified with lane. Defaults to None
             gpus (List[int], optional): GPU number(s) the job should use, target must also be specified. Defaults to []
-            no_check_inputs_ready (bool, optional): If enabled, launch job without waiting for connected input jobs to complete. Defaults to False
             oversubscribe_gpus (bool, optional): If enabled, launch job even if target GPU(s) are already in use by another job.. Defaults to True
+            no_check_inputs_ready (bool, optional): If enabled, launch job without waiting for connected input jobs to complete. Defaults to False
 
         Returns:
             Job: Successful Response
@@ -4903,7 +4903,7 @@ class ProjectsAPI(APINamespace):
         clear_categories: list[Category] = [],
         clear_types: list[str] = [],
         clear_statuses: list[JobStatus] = [],
-        clear_preprocessing: bool = False,
+        clear_final_ancestor_preprocessing: bool = False,
         clear_intermediate_results: bool = False,
     ) -> None:
         """
@@ -4918,7 +4918,7 @@ class ProjectsAPI(APINamespace):
             clear_categories (List[Category], optional): Defaults to []
             clear_types (List[str], optional): Defaults to []
             clear_statuses (List[JobStatus], optional): Defaults to []
-            clear_preprocessing (bool, optional): Defaults to False
+            clear_final_ancestor_preprocessing (bool, optional): Defaults to False
             clear_intermediate_results (bool, optional): Defaults to False
 
         """
@@ -5038,6 +5038,18 @@ class ProjectsAPI(APINamespace):
         Clear project directory write failures. After, CryoSPARC's scheduler will
         attempt to write modified jobs and workspaces to the project directory that
         previously could not be saved.
+
+        Args:
+            project_uid (str): Project UID, e.g., "P3"
+
+        Returns:
+            Project: Successful Response
+
+        """
+    def upgrade_project_schema(self, project_uid: str, /) -> Project:
+        """
+        Upgrade the project's schema to the latest version.
+        This may remove compatibility with some older versions of CryoSPARC.
 
         Args:
             project_uid (str): Project UID, e.g., "P3"
@@ -5612,10 +5624,71 @@ class DeveloperAPI(APINamespace):
     """
     def get_developers(self) -> list[str]:
         """
+        Get the names of all developer registries.
+
         :meta private:
 
         Returns:
             List[str]: Successful Response
+
+        """
+    def get_registries(self) -> dict[str, str]:
+        """
+        Get all developer registries as a {name: path} dictionary.
+
+        :meta private:
+
+        Returns:
+            Dict[str, str]: Successful Response
+
+        """
+    def add_registry(self, name: str, /, *, path: str, overwrite: bool = False) -> JobRegister:
+        """
+        Add a developer registry with the given name and absolute path to a
+        CryoSPARC repository. Specify overwrite to change the path of an existing
+        registry. Returns the saved job register for the registry, which includes
+        any errors encountered while importing it.
+
+        :meta private:
+
+        Args:
+            name (str):
+            path (str):
+            overwrite (bool, optional): Defaults to False
+
+        Returns:
+            JobRegister: Successful Response
+
+        """
+    def remove_registry(self, name: str, /, *, force: bool = False) -> list[str]:
+        """
+        Remove a developer registry. Fails if any projects use it, unless force is
+        specified, in which case those projects are reset to the default job
+        register. Returns the UIDs of projects that were reset.
+
+        :meta private:
+
+        Args:
+            name (str):
+            force (bool, optional): Defaults to False
+
+        Returns:
+            List[str]: Successful Response
+
+        """
+    def prune_registries(self, *, force: bool = False) -> DeveloperRegistryPruneResult:
+        """
+        Remove developer registries whose paths no longer exist. Registries used by
+        projects are skipped unless force is specified, in which case those
+        projects are reset to the default job register.
+
+        :meta private:
+
+        Args:
+            force (bool, optional): Defaults to False
+
+        Returns:
+            DeveloperRegistryPruneResult: Successful Response
 
         """
     def reload(self) -> bool:
@@ -5626,21 +5699,6 @@ class DeveloperAPI(APINamespace):
 
         Returns:
             bool: Successful Response
-
-        """
-    def save_job_registers(self, *, developer_name: str | None = None) -> list[JobRegister]:
-        """
-        Re-saves the current job registers. Call this when restarting the api
-        service without executing the /startup route, as we do during developer
-        reloads.
-
-        :meta private:
-
-        Args:
-            developer_name (str, optional): Defaults to None
-
-        Returns:
-            List[JobRegister]: Successful Response
 
         """
 

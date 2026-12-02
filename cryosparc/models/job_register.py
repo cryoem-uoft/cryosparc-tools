@@ -10,6 +10,29 @@ from .params import ParamSection
 from .when import When
 
 
+class DeveloperRegistryPruneResult(BaseModel):
+    """
+    Result of pruning developer registries with missing paths.
+
+    :meta private:
+    """
+
+    removed: dict[str, str] = {}
+    """
+    Names and paths of removed developer registries.
+    """
+    skipped: dict[str, list[str]] = {}
+    """
+    Developer registries with missing paths that were not removed because
+    projects use them, mapped to the UIDs of those projects. Prune with force to
+    remove these too.
+    """
+    unset_project_uids: list[str] = []
+    """
+    UIDs of projects that were reset to the default job register.
+    """
+
+
 class JobRegisterParamTypeSpec(BaseModel):
     type: Literal["string", "integer", "number", "boolean", "null", "array"]
     """
@@ -97,6 +120,10 @@ class JobRegisterParamSpec(BaseModel):
     advanced: bool = False
     """
     Whether the parameter is considered advanced.
+    """
+    disabled: bool = False
+    """
+    Whether the parameter is disabled.
     """
     section: ParamSection | None = None
     """
