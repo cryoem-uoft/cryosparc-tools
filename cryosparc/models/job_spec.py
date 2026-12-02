@@ -480,9 +480,12 @@ class InputSpec(BaseModel):
     """
     Whether repeated connections to the same output allowed for this input.
     """
-    match_result_by: Literal["type", "default", "default_strict", "name_and_type"] = "default"
+    match_result_by: Literal[
+        "name_then_first_type", "name_then_remaining_type", "name_then_unique_type", "name_and_type"
+    ] = "name_then_remaining_type"
     """
     Slot -> Result match strategy when connecting outputs to this input.
+    See SlotMatchStrategy docs for details.
     """
 
 
